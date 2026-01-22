@@ -1,0 +1,107 @@
+import csv
+from collections import defaultdict
+from datetime import datetime
+from tabulate import tabulate
+import time
+import sys
+import logging
+import snacks_main
+from openpyxl import Workbook
+
+
+logging.basicConfig(filename="automation.log", level=logging.INFO, format="%(asctime)s - %(level name)s - %(message)s")
+
+
+
+now = datetime.now()
+daily_file = str(now.date()) + "daily.csv"
+daily_xlsx = str(now.date()) + "daily.xlsx"
+
+class Color:                
+    GREEN = "\033[92m"      
+    CYAN = "\033[96m"       
+    YELLOW = "\033[93m"     
+    RED = "\033[91m"        
+    RESET = "\033[0m"
+    BOLD = "\033[1m"
+
+
+def main():
+    x=0
+
+def daily_sales_summary():
+    try:
+        print(f"\n✅ {Color.BOLD}{Color.YELLOW}DAILY SALES SUMMARY ✅️{Color.RESET}\n{Color.GREEN}DATE: {Color.RESET}{Color.RED}{now.strftime('%Y-%m-%d')}{Color.RESET}\n{Color.GREEN}TIME:{Color.RESET}{Color.RED} {now.strftime('%H-%M-%S')}{Color.RESET}\n")
+
+        summary = defaultdict(lambda: {"qty": 0, "total": 0})
+
+        with open("dailysalesreport.csv", newline="") as file:
+            reader = csv.DictReader(file)
+
+            for row in reader:
+                record_date = datetime.strptime(row["DATE"], "%Y-%m-%d").date() 
+                if record_date >= now.date():
+                    name = row["SNACKS"].strip()
+                    qty = int(row["QTY"])
+                    total = float(row["TOTAL"].replace(",", ""))
+
+                    summary[name]["qty"] += qty
+                    summary[name]["total"] += total
+
+            # 👉 Sort by TOTAL (descending)
+            sorted_summary = sorted(summary.items(), key=lambda x: x[1]["total"], reverse=True)
+
+            table = []
+            sn = 1
+            grand_qty = 0
+            grand_total = 0
+
+            for name, values in sorted_summary:
+                qty = values["qty"]
+                total = values["total"]
+                price = total / qty if qty else 0
+                 # Create a daily file
+                with open(daily_file, "a") as file:
+                    fieldnames = ["SNACKS",  "QTY",  "PRICE", "TOTAL"]
+                    writer = csv.DictWriter(file, fieldnames=fieldnames)
+                    if file.tell() == 0:
+                        writer.writeheader()
+                    writer.writerow({"SNACKS": name, "QTY": qty, "PRICE": price, "TOTAL": total})                                               #Convert to xlsx file                       
+                workbook = Workbook()
+                worksheet = workbook.active
+                with open(daily_file) as file:
+                    reader = csv.reader(file)
+                    for row in reader:
+                        worksheet.append(row)               
+                    workbook.save(daily_xlsx)
+
+                table.append([f"{Color.BOLD}{Color.CYAN}{sn}{Color.RESET}", name, f'{Color.BOLD}{Color.GREEN}{qty}{Color.RESET}', f"{price:,.2f}", f"{Color.BOLD}{Color.GREEN}{total:,.2f}{Color.RESET}"])
+
+                grand_qty += qty
+                grand_total += total
+                sn += 1
+
+            # 👉 Add GRAND TOTAL row
+            table.append(["", f"{Color.BOLD}{Color.YELLOW}GRAND TOTAL{Color.RESET}", f"{Color.BOLD}{Color.YELLOW}{grand_qty}{Color.RESET}", "", f"{Color.BOLD}{Color.YELLOW}{grand_total:,.2f}{Color.RESET}"])
+
+            headers = ["SN",  "SNACKS",  "QTY",  "PRICE", "TOTAL"]
+
+            print(tabulate(table, headers=headers))
+
+    except Exception as e:
+        print("❌ Error:", e)
+    snacks_main.Sales.profit_loss(grand_total)
+
+
+if __name__ == "__main__":
+    snacks_main.Sales.profit_loss_file()                          
+    while True:
+        try:
+            print("\nSales Summmary loading... ")
+            #logging.info("Start running script!")
+            daily_sales_summary()
+            #logging.info("Script completed running!")
+        except Exception as e:
+            logging.error(f"❌️Script failed to run successfully!: {e}", exc_info=True)
+            sys.exit(1)
+        time.sleep(3600)
