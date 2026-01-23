@@ -11,6 +11,21 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from zoneinfo import ZoneInfo
 from openpyxl import Workbook
 import platform
+import csv
+import logging
+import smtplib
+from email.message import EmailMessage
+from email.utils import formatdate
+import mimetypes
+
+
+EMAIL_SENDER = "your_email@gmail.com"
+EMAIL_PASSWORD = "your_app_password"
+EMAIL_RECEIVER = "client_email@gmail.com"
+SMTP_SERVER = "smtp.gmail.com"
+SMTP_PORT = 587
+
+
 
 
 
@@ -40,6 +55,29 @@ logging.basicConfig(
 
 def main():
     s=0
+
+def send_email(subject, body, attachment_path=None):
+    msg = EmailMessage()
+    msg["From"] = EMAIL_SENDER
+    msg["To"] = EMAIL_RECEIVER
+    msg["Subject"] = subject
+    msg["Date"] = formatdate(localtime=True)
+    msg.set_content(body)
+    if not os.path.exists(attachment_path):
+        logging.warning("Attachment missing, email sent without file")
+
+    elif attachment_path and os.path.exists(attachment_path):
+        mime_type, _ = mimetypes.guess_type(attachment_path)
+        maintype, subtype = (mime_type or "application/octet-stream").split("/")
+
+        with open(attachment_path, "rb") as f:
+            msg.add_attachment(f.read(), maintype=maintype, subtype=subtype, filename=os.path.basename(attachment_path))
+
+    with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+        server.starttls()
+        server.login(EMAIL_SENDER, EMAIL_PASSWORD)
+        server.send_message(msg)
+
 
 
 def weekly_record():
@@ -143,11 +181,16 @@ if __name__ == "__main__":
             print("⌛️File Loading... ")
             if (now.day) % 7 == 0:
                 weekly_record()
+                send_email(subject="Weekly Sales Report", body="Hello,\n\nYour weekly sales report has been generated successfully.\n\nRegards,\nSales Automation System", attachment_path="weekly_xlsx")
             if (now.day) % 28 == 0:
                 monthly_record()
+                send_email(subject="Monthly Sales Report", body="Hello,\n\nYour monthly sales report has been generated successfully.\n\nRegards,\nSales Automation System", attachment_path="monthly_xlsx")
+        
+            
             time.sleep(86400)
     except Exception as e:
         logging.error(f"❌️Error: {e}", exc_info=True)
+        send_email("Sales Report FAILED",f"The sales report failed.\n\nError: {e}")
     finally:                    
         if os.path.exists(LOCK_FILE):
             os.remove(LOCK_FILE)    
@@ -155,4 +198,4 @@ if __name__ == "__main__":
 
     
 
-
+i

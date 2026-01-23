@@ -11,7 +11,6 @@ import sys
 from tabulate import tabulate
 import logging
 
-
 logging.basicConfig(filename="automation.log", level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 
 
@@ -177,7 +176,7 @@ class Sales:
                         writer.writeheader()    
                     writer.writerow({"SNACKS": snack, "QTY": quantity, "PRICE": unit_price, "TOTAL": unit_price * quantity})
             except Exception as f:
-               logging.error(f"❌️ERROR: {f}", exc_info=True)
+                logging.error(f"❌️ERROR: {f}", exc_info=True)
         cls.sales_summary()
         cls.daily_record()
 
@@ -220,12 +219,12 @@ class Sales:
                     grand_qty += data["qty"]
                     table.append([sn, snack, data["qty"], f"{data["price"]:,.2f}", f"{data["total"]:,.2f}"])
                 table.append([f"{Color.BOLD}{Color.YELLOW} GRAND TOTAL {Color.RESET}", "", f"{Color.BOLD}{Color.YELLOW}{grand_qty}{Color.RESET}", "", f"{Color.BOLD}{Color.YELLOW}{grand_total:,.2f} {Color.RESET}"])
-                
+
             print(cls.tabulate(table, headers=headers))  
         except Exception as f:
             logging.error(f"❌️ERROR: {f}", exc_info=True)
-    
-        
+
+
 
     @classmethod
     def profit_loss_file(cls):
@@ -240,8 +239,8 @@ class Sales:
                 writer.writerow({"AMOUNT": amount})
         except Exception as f:
             logging.error(f"❌️Error: {f}", exc_info= True)
-        
-                    
+
+
     @classmethod
     def profit_loss(cls, total):
         try:
@@ -256,7 +255,7 @@ class Sales:
                         print("\nLOSS = ", (total - amount))
         except Exception as f:
             logging.error(f"❌️Error: {f}", exc_info=True)
-        
+
 
 
 
@@ -286,7 +285,7 @@ class Sales:
                         writer.writeheader()
                     time = f"{now.hour}: {now.minute}"
                     writer.writerow({"DATE": now.date(), "TIME": time, "SNACKS": snack, "QTY": qty, "PRICE": price, "TOTAL": total})
-
+                
 
         except Exception as f:
             logging.error(f"❌️ERROR: {f}", exc_info=True)
@@ -305,10 +304,11 @@ class Sales:
             logging.error(f"❌️ERROR: {f}", exc_info=True)
 
 
+
 if __name__ == "__main__":
     main()
 
-    
+
 
 
 

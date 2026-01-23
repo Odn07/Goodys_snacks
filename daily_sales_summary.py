@@ -9,6 +9,21 @@ import snacks_main
 from openpyxl import Workbook
 import os
 import platform
+from plyer import notification      
+from requests import Session        
+import re
+import json
+import smtplib                      
+from email.message import EmailMessage                                  
+from email.utils import formatdate  
+import mimetypes                     
+
+EMAIL_SENDER = "odione07@gmail.com"
+EMAIL_PASSWORD = "Emmanuel973#"
+EMAIL_RECEIVER = "odione07@gmail.com"
+SMTP_SERVER = "smtp.gmail.com"
+SMTP_PORT = 587
+
 
 
 logging.basicConfig(filename="automation.log", level=logging.INFO, format="%(asctime)s - %(level name)s - %(message)s")
@@ -42,11 +57,36 @@ class Color:
 def main():
     x=0
 
+
+def send_email(subject, body, attachment_path=None):
+    msg = EmailMessage()
+    msg["From"] = EMAIL_SENDER
+    msg["To"] = EMAIL_RECEIVER
+    msg["Subject"] = subject
+    msg["Date"] = formatdate(localtime=True)
+    msg.set_content(body)
+
+    if not os.path.exists(attachment_path):
+        logging.warning("Attachment missing, email sent without file")
+
+    elif attachment_path and os.path.exists(attachment_path):
+        mime_type, _ = mimetypes.guess_type(attachment_path)
+        maintype, subtype = (mime_type or "application/octet-stream").split("/")
+        with open(attachment_path, "rb") as f:
+            msg.add_attachment(f.read(), maintype=maintype, subtype=subtype, filename=os.path.basename(attachment_path))
+
+    with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+        server.starttls()
+        server.login(EMAIL_SENDER, EMAIL_PASSWORD)
+        server.send_message(msg)
+
+
+
 def daily_sales_summary():
     try:
         print(f"\n✅ {Color.BOLD}{Color.YELLOW}DAILY SALES SUMMARY ✅️{Color.RESET}\n{Color.GREEN}DATE: {Color.RESET}{Color.RED}{now.strftime('%Y-%m-%d')}{Color.RESET}\n{Color.GREEN}TIME:{Color.RESET}{Color.RED} {now.strftime('%H-%M-%S')}{Color.RESET}\n")
 
-          
+
         summary = defaultdict(lambda: {"qty": 0, "total": 0})
 
         with open("dailysalesreport.csv", newline="") as file:
@@ -88,6 +128,7 @@ def daily_sales_summary():
                     for row in reader:
                         worksheet.append(row)               
                     workbook.save(daily_xlsx)
+                    send_email(subject="Daily Sales Report", body="Hello,\n\nYour daily sales report has been generated successfully.\n\nRegards,\nSales Automation System", attachment_path=daily_xlsx)
 
                 table.append([f"{Color.BOLD}{Color.CYAN}{sn}{Color.RESET}", name, f'{Color.BOLD}{Color.GREEN}{qty}{Color.RESET}', f"{price:,.2f}", f"{Color.BOLD}{Color.GREEN}{total:,.2f}{Color.RESET}"])
 
@@ -103,8 +144,11 @@ def daily_sales_summary():
             print(tabulate(table, headers=headers))
 
     except Exception as e:
-        print("❌ Error:", e)
+        logging.error(f"❌️ERROR: {e}", exc_info=True)
+        send_email("Daily Sales Report FAILED",f"The daily sales job failed.\n\nError: {e}")
+                
     snacks_main.Sales.profit_loss(grand_total)
+
 
 
 if __name__ == "__main__":
