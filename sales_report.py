@@ -10,6 +10,7 @@ import logging
 from apscheduler.schedulers.blocking import BlockingScheduler       
 from zoneinfo import ZoneInfo
 from openpyxl import Workbook
+import platform
 
 
 
@@ -17,6 +18,16 @@ now = datetime.now()
 weekly_xlsx = str(now.date()) + "weekly_xlsx"
 monthly_xlsx = str(now.date()) + "monthly.xlsx"
 
+
+
+#Identify platforms
+if "Android" in platform.platform():
+    print("Running on Termux")
+else:
+    print("Running on Desktop/VPS")
+
+#autonated file/process  to lock
+LOCK_FILE = "sales_report.lock"
 
 
 
@@ -81,6 +92,7 @@ def weekly_record():
 
 
 
+
 def delete_file():
     #Check if file exists  
     try:
@@ -94,7 +106,7 @@ def delete_file():
 
 
 def monthly_record():
-    try:
+    try:       
         print("Creating Monthly report... ")               
         logging.info("Monthly report successfully created!")
         workbook = Workbook()
@@ -119,13 +131,28 @@ def monthly_record():
 
 
 if __name__ == "__main__":
-    while True:
-        print("⌛️File Loading... ")
-        if (now.day) % 7 == 0:
-            weekly_record()
-        if (now.day) % 28 == 0:
-            monthly_record()
-        time.sleep(86400)
+    try:
+        if os.path.exists(LOCK_FILE):
+            logging.warning("Job already running. Exiting.")            
+            sys.exit(0)                      
+
+        open(LOCK_FILE, "w").close()
+
+
+        while True:
+            print("⌛️File Loading... ")
+            if (now.day) % 7 == 0:
+                weekly_record()
+            if (now.day) % 28 == 0:
+                monthly_record()
+            time.sleep(86400)
+    except Exception as e:
+        logging.error(f"❌️Error: {e}", exc_info=True)
+    finally:                    
+        if os.path.exists(LOCK_FILE):
+            os.remove(LOCK_FILE)    
+        logging.info("Lock released")
+
     
 
 

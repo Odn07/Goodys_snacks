@@ -7,9 +7,22 @@ import sys
 import logging
 import snacks_main
 from openpyxl import Workbook
+import os
+import platform
 
 
 logging.basicConfig(filename="automation.log", level=logging.INFO, format="%(asctime)s - %(level name)s - %(message)s")
+
+#Identify platforms
+if "Android" in platform.platform():
+    print("Running on Termux")
+else:
+    print("Running on Desktop/VPS")
+
+
+#autonated file/process  to lock
+LOCK_FILE = "daily_sales.lock"
+
 
 
 
@@ -33,6 +46,7 @@ def daily_sales_summary():
     try:
         print(f"\n✅ {Color.BOLD}{Color.YELLOW}DAILY SALES SUMMARY ✅️{Color.RESET}\n{Color.GREEN}DATE: {Color.RESET}{Color.RED}{now.strftime('%Y-%m-%d')}{Color.RESET}\n{Color.GREEN}TIME:{Color.RESET}{Color.RED} {now.strftime('%H-%M-%S')}{Color.RESET}\n")
 
+          
         summary = defaultdict(lambda: {"qty": 0, "total": 0})
 
         with open("dailysalesreport.csv", newline="") as file:
@@ -94,14 +108,28 @@ def daily_sales_summary():
 
 
 if __name__ == "__main__":
-    snacks_main.Sales.profit_loss_file()                          
-    while True:
-        try:
-            print("\nSales Summmary loading... ")
-            #logging.info("Start running script!")
-            daily_sales_summary()
-            #logging.info("Script completed running!")
-        except Exception as e:
-            logging.error(f"❌️Script failed to run successfully!: {e}", exc_info=True)
-            sys.exit(1)
-        time.sleep(3600)
+    try:
+        if os.path.exists(LOCK_FILE):
+            logging.warning("Job already running. Exiting.")
+            sys.exit(0)
+
+        open(LOCK_FILE, "w").close()
+
+        snacks_main.Sales.profit_loss_file()   
+
+        while True:
+            try:
+                print("\nSales Summmary loading... ")
+                #logging.info("Start running script!")
+                daily_sales_summary()
+                #logging.info("Script completed running!")
+            except Exception as e:
+                logging.error(f"❌️Script failed to run successfully!: {e}", exc_info=True)
+                sys.exit(1)
+            time.sleep(3600)
+    except Exception as e:
+        logging.error(f"❌️ERROR: {e}", exc_info = True)                 
+    finally:                        
+        if os.path.exists(LOCK_FILE):
+            os.remove(LOCK_FILE)
+        logging.info("Lock released")
